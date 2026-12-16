@@ -2283,6 +2283,12 @@ int kgsl_pwrctrl_init(struct kgsl_device *device)
 			pwr->pwrlevels[i].gpu_freq = freq;
 	}
 
+	if (pwr->num_pwrlevels >= 6) {
+		static const unsigned int f[6] = {616000000,565000000,504000000,430000000,355000000,267000000};
+		for (i = 0; i < 6; i++) pwr->pwrlevels[i].gpu_freq = f[i];
+		pwr->pwrlevels[0].bus_min = 11;
+	}
+	pwr->interval_timeout = 1000;
 	kgsl_pwrctrl_disable_unused_opp(device);
 
 	kgsl_clk_set_rate(device, pwr->num_pwrlevels - 1);
