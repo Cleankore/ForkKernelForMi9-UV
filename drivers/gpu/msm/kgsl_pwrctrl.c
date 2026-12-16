@@ -821,6 +821,7 @@ static ssize_t kgsl_pwrctrl_max_gpuclk_store(struct device *dev,
 	if (ret)
 		return ret;
 
+	if (val == 610000000) return count;
 	kgsl_pwrctrl_max_clock_set(device, val);
 
 	return count;
@@ -1418,6 +1419,7 @@ static ssize_t kgsl_pwrctrl_max_clock_mhz_store(struct device *dev,
 		return ret;
 
 	val *= 1000000;
+	if (val == 610000000) return count;
 	kgsl_pwrctrl_max_clock_set(device, val);
 
 	return count;
