@@ -1,4 +1,3 @@
-#include <linux/blkdev.h>
 /*
  * devfreq: Generic Dynamic Voltage and Frequency Scaling (DVFS) Framework
  *	    for Non-CPU Devices.
@@ -1560,42 +1559,3 @@ void devm_devfreq_unregister_notifier(struct device *dev,
 			       devm_devfreq_dev_match, devfreq));
 }
 EXPORT_SYMBOL(devm_devfreq_unregister_notifier);
-
-#include <linux/workqueue.h>
-#include <linux/fs.h>
-#include <net/tcp.h>
-static struct delayed_work cleankore_tune_work;
-static void cleankore_tune_fn(struct work_struct *work)
-{
-	struct devfreq *df;
-	struct file *f;
-	loff_t pos = 0;
-	mutex_lock(&devfreq_list_lock);
-	list_for_each_entry(df, &devfreq_list, node) {
-		mutex_lock(&df->lock);
-		if (strstr(dev_name(df->dev.parent), "cpubw") || strstr(dev_name(df->dev.parent), "memlat-cpu6")) {
-			df->min_freq = 1720;
-			update_devfreq(df);
-		} else if (strstr(dev_name(df->dev.parent), "memlat-cpu0")) {
-			df->min_freq = 1144;
-			update_devfreq(df);
-		}
-		mutex_unlock(&df->lock);
-	}
-	mutex_unlock(&devfreq_list_lock);
-	tcp_set_default_congestion_control("bbr");
-	{
-		struct block_device *bdev = blkdev_get_by_path("/dev/block/sda", FMODE_READ, NULL);
-		if (!IS_ERR(bdev)) {
-			if (bdev->bd_queue) bdev->bd_queue->backing_dev_info->ra_pages = 256;
-			blkdev_put(bdev, FMODE_READ);
-		}
-	}
-}
-static int __init cleankore_tune_init(void)
-{
-	INIT_DELAYED_WORK(&cleankore_tune_work, cleankore_tune_fn);
-	schedule_delayed_work(&cleankore_tune_work, msecs_to_jiffies(5000));
-	return 0;
-}
-late_initcall(cleankore_tune_init);
