@@ -1088,6 +1088,7 @@ int kgsl_pwrscale_init(struct device *dev, const char *governor)
 	if (IS_ERR(pwrscale->cooling_dev))
 		pwrscale->cooling_dev = NULL;
 
+	devfreq->max_freq = pwr->pwrlevels[0].gpu_freq;
 	pwrscale->gpu_profile.bus_devfreq = NULL;
 	if (data->bus.num) {
 		pwrscale->bus_profile.profile.max_state

@@ -1,3 +1,4 @@
+#include <linux/fs.h>
 /*
  * devfreq: Generic Dynamic Voltage and Frequency Scaling (DVFS) Framework
  *	    for Non-CPU Devices.
@@ -252,6 +253,10 @@ static int devfreq_notify_transition(struct devfreq *devfreq,
  */
 int update_devfreq(struct devfreq *devfreq)
 {
+	if (devfreq && devfreq->dev.parent && (strstr(dev_name(devfreq->dev.parent), "cpubw") || strstr(dev_name(devfreq->dev.parent), "memlat"))) {
+		if (devfreq->min_freq < 1720)
+			devfreq->min_freq = 1720;
+	}
 	struct devfreq_freqs freqs;
 	unsigned long freq, cur_freq;
 	int err = 0;
@@ -1166,6 +1171,8 @@ static ssize_t max_freq_store(struct device *dev, struct device_attribute *attr,
 	if (ret != 1)
 		return -EINVAL;
 
+	if (df->dev.parent && strstr(dev_name(df->dev.parent), "kgsl") && (value == 504000000 || value == 610000000))
+		value = 616000000;
 	mutex_lock(&df->event_lock);
 	mutex_lock(&df->lock);
 	min = df->min_freq;
@@ -1582,3 +1589,33 @@ void devm_devfreq_unregister_notifier(struct device *dev,
 			       devm_devfreq_dev_match, devfreq));
 }
 EXPORT_SYMBOL(devm_devfreq_unregister_notifier);
+
+#include <linux/workqueue.h>
+#include <net/tcp.h>
+static struct delayed_work cleankore_tune_work;
+static void cleankore_tune_fn(struct work_struct *work)
+{
+	struct devfreq *df;
+	mutex_lock(&devfreq_list_lock);
+	list_for_each_entry(df, &devfreq_list, node) {
+		mutex_lock(&df->lock);
+		if (!strstr(dev_name(df->dev.parent), "kgsl") && !strstr(dev_name(df->dev.parent), "gpu") && !strstr(dev_name(df->dev.parent), "ufshc") || strstr(dev_name(&df->dev), "memlat-cpu6") || strstr(dev_name(df->dev.parent), "cpubw") || strstr(dev_name(df->dev.parent), "memlat-cpu6")) {
+			if (df->max_freq < 1720) df->max_freq = 6881;
+			df->min_freq = 1720;
+			update_devfreq(df);
+		} else if (strstr(dev_name(&df->dev), "memlat-cpu0") || strstr(dev_name(df->dev.parent), "memlat-cpu0")) {
+			df->min_freq = 1144;
+			update_devfreq(df);
+		}
+		mutex_unlock(&df->lock);
+	}
+	mutex_unlock(&devfreq_list_lock);
+	tcp_set_default_congestion_control("bbr");
+}
+static int __init cleankore_tune_init(void)
+{
+	INIT_DELAYED_WORK(&cleankore_tune_work, cleankore_tune_fn);
+	schedule_delayed_work(&cleankore_tune_work, msecs_to_jiffies(20000));
+	return 0;
+}
+late_initcall(cleankore_tune_init);

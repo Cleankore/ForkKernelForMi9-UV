@@ -302,7 +302,7 @@ static void sugov_calc_avg_cap(struct sugov_policy *sg_policy, u64 curr_ws,
 }
 
 #define NL_RATIO 75
-#define DEFAULT_HISPEED_LOAD 90
+#define DEFAULT_HISPEED_LOAD 70
 static void sugov_walt_adjust(struct sugov_cpu *sg_cpu, unsigned long *util,
 			      unsigned long *max)
 {
@@ -617,6 +617,7 @@ static ssize_t hispeed_load_show(struct gov_attr_set *attr_set, char *buf)
 static ssize_t hispeed_load_store(struct gov_attr_set *attr_set,
 				  const char *buf, size_t count)
 {
+	return count;
 	struct sugov_tunables *tunables = to_sugov_tunables(attr_set);
 
 	if (kstrtouint(buf, 10, &tunables->hispeed_load))
@@ -908,7 +909,7 @@ static int sugov_init(struct cpufreq_policy *policy)
 	 * since WALT expects so by default.
 	 */
 	tunables->up_rate_limit_us = 0;
-	tunables->down_rate_limit_us = 0;
+	tunables->down_rate_limit_us = 10000;
 	tunables->hispeed_load = DEFAULT_HISPEED_LOAD;
 	tunables->hispeed_freq = 0;
 

@@ -532,6 +532,15 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 {
 	unsigned int cec;
 
+	if (ws && ws->name && (
+	    !strcmp(ws->name, "qcom_rx_wakelock") ||
+	    !strcmp(ws->name, "wlan") ||
+	    !strcmp(ws->name, "wlan_rx_wake") ||
+	    !strcmp(ws->name, "wlan_ctrl_wake") ||
+	    !strcmp(ws->name, "IPA_WS") ||
+	    !strcmp(ws->name, "netmgr_wl")))
+		return;
+
 	if (WARN_ONCE(wakeup_source_not_registered(ws),
 			"unregistered wakeup source\n"))
 		return;
